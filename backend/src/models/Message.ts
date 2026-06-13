@@ -1,24 +1,21 @@
-import { Document, Model, Schema, Types, model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IMessage extends Document {
   sessionId: string;
-  senderId: Types.ObjectId;
+  senderId: string;
   senderName: string;
   content: string;
-  fileId?: Types.ObjectId; // optional attachment reference
-  timestamp: Date;
+  createdAt: Date;
 }
 
 const messageSchema = new Schema<IMessage>(
   {
-    sessionId: { type: String, required: true, index: true },
-    senderId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    sessionId: { type: String, required: true },
+    senderId: { type: String, required: true },
     senderName: { type: String, required: true },
     content: { type: String, required: true },
-    fileId: { type: Schema.Types.ObjectId, ref: 'File' },
-    timestamp: { type: Date, default: Date.now, index: true },
   },
-  { timestamps: false }
+  { timestamps: true }
 );
 
-export const Message: Model<IMessage> = model<IMessage>('Message', messageSchema);
+export const Message = mongoose.model<IMessage>('Message', messageSchema);

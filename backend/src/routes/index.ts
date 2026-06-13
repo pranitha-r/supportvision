@@ -1,26 +1,21 @@
 import { Router } from 'express';
+import * as authController from '../controllers/AuthController';
+import * as sessionController from '../controllers/SessionController';
+import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
-/**
- * Health check endpoint.
- */
+// Health check
 router.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-/**
- * Placeholder for auth routes.
- */
-router.get('/auth/test', (req, res) => {
-  res.json({ message: 'Auth routes not yet implemented' });
-});
+// Auth routes
+router.post('/auth/login', authController.login);
+router.post('/auth/register', authController.register);
 
-/**
- * Placeholder for session routes.
- */
-router.get('/sessions', (req, res) => {
-  res.json({ message: 'Session routes not yet implemented' });
-});
+// Session routes
+router.post('/sessions', authenticate, sessionController.createSession);
+router.get('/sessions/:sessionId', sessionController.getSession);
 
 export default router;

@@ -2,7 +2,7 @@
 
 > Real-time video support platform for customer support teams — built on a self-hosted **Mediasoup SFU** (no Twilio/Agora/Daily/Vonage).
 
-SupportVision lets a support **agent** spin up a video session, share a secure invite link, and talk to a **customer** over WebRTC video/audio with live chat, file sharing, and server-side recording. An **admin** can monitor live sessions, view analytics, and force-end calls. All media is routed through your own Mediasoup Selective Forwarding Unit — there is **no peer-to-peer** path and **no third-party video API**.
+SupportVision lets a support **agent** spin up a video session, share a secure invite link, and talk to a **customer** over WebRTC video/audio with live chat, file sharing, and server-side recording.
 
 ---
 
@@ -156,14 +156,14 @@ docker compose up --build
 Seed demo users (after the stack is up):
 
 ```bash
-docker compose exec backend node dist/utils/seed.js
+docker compose exec backend npm run seed
 ```
 
 > **WebRTC note:** for calls across different machines, set `MEDIASOUP_ANNOUNCED_IP` in `.env` to the host's LAN/public IP. `127.0.0.1` only works for same-machine testing.
 
 ## Getting started (local dev)
 
-**Prerequisites:** Node 20+, MongoDB running locally (or `docker run -d -p 27017:27017 mongo:7`), `ffmpeg` on PATH (for recording), Python 3 + build tools (for compiling the mediasoup worker on `npm install`).
+**Prerequisites:** Node 20+, MongoDB running locally (or `docker run -d -p 27017:27017 mongo:7`), `ffmpeg` on PATH (for recording), Python 3 + build tools (for compiling the mediasoup worker)
 
 ### Backend
 
@@ -209,10 +209,6 @@ npm run dev                   # http://localhost:5173
 | `VITE_API_URL` | `http://localhost:4000` | Backend REST base URL |
 | `VITE_SOCKET_URL` | `VITE_API_URL` | Socket.IO server URL |
 
-## Demo Link
-https://user:e98b7519dd65058a8941d6600203edb1@7576bc448a26-tunnel-vpziglxd.devinapps.com/login
-
-
 ## Demo accounts
 
 After running the seed script:
@@ -229,6 +225,7 @@ After running the seed script:
 - [Socket events](docs/SOCKET_EVENTS.md) — signaling + chat event contract
 - [Database schema](docs/DATABASE.md) — collections, fields, relationships
 - [Architecture](docs/ARCHITECTURE.md) — component & media pipeline deep-dive
+- [Setup Guide](SETUP.md) — detailed deployment and configuration instructions
 
 ## How the video pipeline works
 
@@ -240,7 +237,7 @@ After running the seed script:
 
 ## Reconnection logic
 
-If a participant's socket drops, the server keeps their session/media room alive for **60 seconds**. On reconnect within the window, transports are re-created and media/chat are restored. If the window elapses, the participant is marked **left** and the room is closed once empty.
+If a participant's socket drops, the server keeps their session/media room alive for **60 seconds**. On reconnect within the window, transports are re-created and media/chat are restored. If the timeout expires, they are marked as left.
 
 ## Security
 

@@ -1,40 +1,25 @@
-import { Document, Model, Schema, Types, model } from 'mongoose';
-import { RecordingStatus } from '../types';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IRecording extends Document {
   sessionId: string;
-  startedBy: Types.ObjectId;
-  filePath?: string;
-  fileName?: string;
-  mimeType?: string;
-  sizeBytes?: number;
-  status: RecordingStatus;
-  startedAt: Date;
-  stoppedAt?: Date;
-  durationSeconds?: number;
+  fileName: string;
+  filePath: string;
+  status: 'recording' | 'processing' | 'ready' | 'failed';
+  duration?: number;
+  size?: number;
   createdAt: Date;
-  updatedAt: Date;
 }
 
 const recordingSchema = new Schema<IRecording>(
   {
-    sessionId: { type: String, required: true, index: true },
-    startedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    filePath: { type: String },
-    fileName: { type: String },
-    mimeType: { type: String },
-    sizeBytes: { type: Number },
-    status: {
-      type: String,
-      enum: Object.values(RecordingStatus),
-      default: RecordingStatus.Recording,
-      index: true,
-    },
-    startedAt: { type: Date, default: Date.now },
-    stoppedAt: { type: Date },
-    durationSeconds: { type: Number },
+    sessionId: { type: String, required: true },
+    fileName: { type: String, required: true },
+    filePath: { type: String, required: true },
+    status: { type: String, enum: ['recording', 'processing', 'ready', 'failed'], default: 'recording' },
+    duration: { type: Number },
+    size: { type: Number },
   },
   { timestamps: true }
 );
 
-export const Recording: Model<IRecording> = model<IRecording>('Recording', recordingSchema);
+export const Recording = mongoose.model<IRecording>('Recording', recordingSchema);
