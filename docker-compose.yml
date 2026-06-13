@@ -1,0 +1,68 @@
+# SupportVision — full stack (MongoDB + Mediasoup/Express API + React/nginx UI)
+#
+# Quick start:
+#   1. cp .env.example .env  (adjust MEDIASOUP_ANNOUNCED_IP for non-local hosts)
+#   2. docker compose up --build
+#   3. open http://localhost:8080  (API on http://localhost:4000)
+#
+# NOTE: For WebRTC to work across a network, set MEDIASOUP_ANNOUNCED_IP to the
+#       host's public/LAN IP. 127.0.0.1 only works for same-machine testing.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - '27017:27017'
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+      MONGO_URI: mongodb://mongo:27017/supportvision
+      JWT_SECRET: ${JWT_SECRET:-please_change_this_secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      UPLOAD_DIR: /app/uploads
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-25}
+      MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
+      MEDIASOUP_LISTEN_IP: 0.0.0.0
+      MEDIASOUP_MIN_PORT: 40000
+      MEDIASOUP_MAX_PORT: 40020
+      MEDIASOUP_NUM_WORKERS: ${MEDIASOUP_NUM_WORKERS:-1}
+    ports:
+      - '4000:4000'
+      # Mediasoup RTC media (UDP + TCP fallback)
+      - '40000-40020:40000-40020/udp'
+      - '40000-40020:40000-40020/tcp'
+    volumes:
+      - uploads_data:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+        VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:4000}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '8080:80'
+
+volumes:
+  mongo_data:
+  uploads_data:
