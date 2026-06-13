@@ -1,46 +1,34 @@
-import { Request } from 'express';
+/**
+ * Common type definitions for the application.
+ */
 
-export enum UserRole {
-  Agent = 'agent',
-  Customer = 'customer',
-  Admin = 'admin',
-}
-
-export enum SessionStatus {
-  Pending = 'pending', // created, waiting for participants
-  Active = 'active', // at least one participant connected
-  Ended = 'ended',
-}
-
-export enum RecordingStatus {
-  Recording = 'recording',
-  Processing = 'processing',
-  Ready = 'ready',
-  Failed = 'failed',
-}
-
-export enum SessionEventType {
-  SessionCreated = 'session_created',
-  SessionStarted = 'session_started',
-  SessionEnded = 'session_ended',
-  ParticipantJoined = 'participant_joined',
-  ParticipantLeft = 'participant_left',
-  ParticipantDisconnected = 'participant_disconnected',
-  ParticipantReconnected = 'participant_reconnected',
-  RecordingStarted = 'recording_started',
-  RecordingStopped = 'recording_stopped',
-  FileShared = 'file_shared',
-}
-
-/** Decoded JWT payload attached to authenticated requests. */
-export interface JwtPayload {
-  sub: string; // user id
-  role: UserRole;
-  name: string;
+export interface User {
+  id: string;
   email: string;
+  role: 'admin' | 'agent' | 'customer';
+  createdAt: Date;
 }
 
-/** Express request enriched with the authenticated user. */
-export interface AuthedRequest extends Request {
-  user?: JwtPayload;
+export interface Session {
+  id: string;
+  agentId: string;
+  customerId?: string;
+  status: 'active' | 'completed' | 'cancelled';
+  createdAt: Date;
+  endedAt?: Date;
+}
+
+export interface Message {
+  id: string;
+  sessionId: string;
+  senderId: string;
+  content: string;
+  createdAt: Date;
+}
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  statusCode: number;
 }

@@ -1,30 +1,44 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 /**
- * Tiny structured logger. Kept dependency-free so it works everywhere
- * (including inside mediasoup worker callbacks). Levels: debug/info/warn/error.
+ * Centralized logging utility.
  */
-type Level = 'debug' | 'info' | 'warn' | 'error';
 
-const LEVEL_ORDER: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
-const threshold = LEVEL_ORDER[(process.env.LOG_LEVEL as Level) ?? 'info'] ?? 20;
+type LogLevel = 'info' | 'warn' | 'error' | 'debug';
 
-function emit(level: Level, message: string, meta?: unknown) {
-  if (LEVEL_ORDER[level] < threshold) return;
-  const timestamp = new Date().toISOString();
-  const prefix = `[${timestamp}] ${level.toUpperCase()}`;
-  if (meta !== undefined) {
-    // eslint-disable-next-line no-console
-    console[level === 'debug' ? 'log' : level](`${prefix} ${message}`, meta);
-  } else {
-    // eslint-disable-next-line no-console
-    console[level === 'debug' ? 'log' : level](`${prefix} ${message}`);
+class Logger {
+  private formatTimestamp(): string {
+    return new Date().toISOString();
+  }
+
+  private format(level: LogLevel, message: string, data?: unknown): string {
+    const timestamp = this.formatTimestamp();
+    const prefix = `[${timestamp}] [${level.toUpperCase()}]`;
+    if (data) {
+      return `${prefix} ${message} ${JSON.stringify(data)}`;
+    }
+    return `${prefix} ${message}`;
+  }
+
+  info(message: string, data?: unknown): void {
+    console.log(this.format('info', message, data));
+  }
+
+  warn(message: string, data?: unknown): void {
+    console.warn(this.format('warn', message, data));
+  }
+
+  error(message: string, error?: unknown): void {
+    if (error instanceof Error) {
+      console.error(this.format('error', message, { message: error.message, stack: error.stack }));
+    } else {
+      console.error(this.format('error', message, error));
+    }
+  }
+
+  debug(message: string, data?: unknown): void {
+    if (process.env.NODE_ENV !== 'production') {
+      console.debug(this.format('debug', message, data));
+    }
   }
 }
 
-export const logger = {
-  debug: (msg: string, meta?: unknown) => emit('debug', msg, meta),
-  info: (msg: string, meta?: unknown) => emit('info', msg, meta),
-  warn: (msg: string, meta?: unknown) => emit('warn', msg, meta),
-  error: (msg: string, meta?: unknown) => emit('error', msg, meta),
-};
+export const logger = new Logger();

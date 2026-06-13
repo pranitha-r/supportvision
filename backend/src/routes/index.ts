@@ -1,20 +1,26 @@
 import { Router } from 'express';
-import authRoutes from './authRoutes';
-import sessionRoutes from './sessionRoutes';
-import messageRoutes from './messageRoutes';
-import fileRoutes from './fileRoutes';
-import recordingRoutes from './recordingRoutes';
-import adminRoutes from './adminRoutes';
 
 const router = Router();
 
-router.get('/health', (_req, res) => res.json({ success: true, status: 'ok', service: 'supportvision-api' }));
+/**
+ * Health check endpoint.
+ */
+router.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
-router.use('/auth', authRoutes);
-router.use('/sessions', sessionRoutes);
-router.use('/messages', messageRoutes);
-router.use('/files', fileRoutes);
-router.use('/recordings', recordingRoutes);
-router.use('/admin', adminRoutes);
+/**
+ * Placeholder for auth routes.
+ */
+router.get('/auth/test', (req, res) => {
+  res.json({ message: 'Auth routes not yet implemented' });
+});
+
+/**
+ * Placeholder for session routes.
+ */
+router.get('/sessions', (req, res) => {
+  res.json({ message: 'Session routes not yet implemented' });
+});
 
 export default router;

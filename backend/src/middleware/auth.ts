@@ -1,36 +1,34 @@
-import { NextFunction, Response } from 'express';
-import { verifyToken } from '../utils/jwt';
-import { ApiError } from '../utils/ApiError';
-import { AuthedRequest, UserRole } from '../types';
+import { Request, Response, NextFunction } from 'express';
+import { AppError } from './errorHandler';
+import { logger } from '../utils/logger';
 
 /**
- * Authentication middleware: validates the `Authorization: Bearer <token>`
- * header and attaches the decoded user to `req.user`.
+ * Placeholder auth middleware.
+ * Will verify JWT tokens in the Authorization header.
  */
-export function authenticate(req: AuthedRequest, _res: Response, next: NextFunction): void {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    throw ApiError.unauthorized('Missing or malformed Authorization header');
-  }
-  const token = header.slice('Bearer '.length).trim();
+export function authenticate(req: Request, res: Response, next: NextFunction): void {
   try {
-    req.user = verifyToken(token);
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+      throw new AppError(401, 'Missing authorization token', 'NO_TOKEN');
+    }
+    // Token verification will be implemented
     next();
-  } catch {
-    throw ApiError.unauthorized('Invalid or expired token');
+  } catch (error) {
+    if (error instanceof AppError) {
+      next(error);
+    } else {
+      next(new AppError(401, 'Unauthorized', 'INVALID_TOKEN'));
+    }
   }
 }
 
 /**
- * Role-based authorization middleware factory. Use after `authenticate`.
- * Example: `router.post('/', authenticate, authorize(UserRole.Agent), handler)`
+ * Placeholder role-based authorization middleware.
  */
-export function authorize(...allowed: UserRole[]) {
-  return (req: AuthedRequest, _res: Response, next: NextFunction): void => {
-    if (!req.user) throw ApiError.unauthorized();
-    if (!allowed.includes(req.user.role)) {
-      throw ApiError.forbidden('You do not have permission to perform this action');
-    }
+export function authorize(...allowedRoles: string[]) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    // Role checking will be implemented
     next();
   };
 }

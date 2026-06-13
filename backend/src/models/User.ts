@@ -1,59 +1,28 @@
-import { Document, Model, Schema, model } from 'mongoose';
-import bcrypt from 'bcryptjs';
-import { UserRole } from '../types';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IUser extends Document {
-  name: string;
   email: string;
   password: string;
-  role: UserRole;
+  firstName: string;
+  lastName: string;
+  role: 'admin' | 'agent' | 'customer';
   createdAt: Date;
   updatedAt: Date;
-  comparePassword(candidate: string): Promise<boolean>;
 }
 
 const userSchema = new Schema<IUser>(
   {
-    name: { type: String, required: true, trim: true },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-      lowercase: true,
-      trim: true,
-      index: true,
-    },
-    password: { type: String, required: true, select: false },
+    email: { type: String, required: true, unique: true, lowercase: true },
+    password: { type: String, required: true },
+    firstName: { type: String, required: true },
+    lastName: { type: String, required: true },
     role: {
       type: String,
-      enum: Object.values(UserRole),
-      default: UserRole.Customer,
-      required: true,
+      enum: ['admin', 'agent', 'customer'],
+      default: 'customer',
     },
   },
   { timestamps: true }
 );
 
-// Hash password before saving when it has been modified.
-userSchema.pre('save', async function hashPassword(next) {
-  if (!this.isModified('password')) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
-
-userSchema.methods.comparePassword = function comparePassword(candidate: string): Promise<boolean> {
-  return bcrypt.compare(candidate, this.password);
-};
-
-// Never leak the password hash through JSON serialisation.
-userSchema.set('toJSON', {
-  transform: (_doc, ret) => {
-    const record = ret as unknown as Record<string, unknown>;
-    delete record.password;
-    delete record.__v;
-    return record;
-  },
-});
-
-export const User: Model<IUser> = model<IUser>('User', userSchema);
+export const User = mongoose.model<IUser>('User', userSchema);
