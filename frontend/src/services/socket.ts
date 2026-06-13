@@ -1,41 +1,34 @@
 import { io, Socket } from 'socket.io-client';
-import { config, TOKEN_STORAGE_KEY } from '../config';
+import { config } from '../config';
 
 let socket: Socket | null = null;
 
-/**
- * Returns a singleton authenticated Socket.IO connection. Reconnection is
- * enabled so the 60s server-side grace window can restore an interrupted call.
- */
 export function getSocket(): Socket {
-  if (socket && socket.connected) return socket;
-  if (socket) return socket;
-
-  socket = io(config.socketUrl, {
-    auth: { token: localStorage.getItem(TOKEN_STORAGE_KEY) },
-    transports: ['websocket'],
-    reconnection: true,
-    reconnectionAttempts: 10,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 5000,
-  });
+  if (!socket) {
+    socket = io(config.socketUrl, {
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      reconnectionAttempts: 5,
+    });
+  }
   return socket;
 }
 
-/** Promise-based emit helper for request/response style socket events. */
-export function emitWithAck<T = unknown>(event: string, payload?: unknown): Promise<T> {
-  return new Promise((resolve, reject) => {
-    getSocket().emit(event, payload, (response: T & { error?: string }) => {
-      if (response && (response as { error?: string }).error) {
-        reject(new Error((response as { error?: string }).error));
-      } else {
-        resolve(response);
-      }
-    });
-  });
+export function disconnectSocket(): void {
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
 }
 
-export function disconnectSocket(): void {
-  socket?.disconnect();
-  socket = null;
+export function onSocketEvent(event: string, callback: (...args: any[]) => void): void {
+  const s = getSocket();
+  s.on(event, callback);
+}
+
+export function emitSocketEvent(event: string, data?: any): void {
+  const s = getSocket();
+  s.emit(event, data);
 }

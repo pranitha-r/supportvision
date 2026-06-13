@@ -1,170 +1,79 @@
-import { FormEvent, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useAuth } from '../contexts/AuthContext';
-import { Logo } from '../components/Logo';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { Spinner } from '../components/Spinner';
-import { UserRole } from '../types';
+import { authApi } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
-export default function LoginPage() {
-  const { login, register } = useAuth();
-  const navigate = useNavigate();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [loading, setLoading] = useState(false);
-
-  const [name, setName] = useState('');
+export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('agent');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const setAuth = useAuthStore((state) => state.setAuth);
 
-  async function handleSubmit(e: FormEvent) {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
     try {
-      const user =
-        mode === 'login'
-          ? await login(email, password)
-          : await register({ name, email, password, role });
-      toast.success(`Welcome${user.name ? `, ${user.name}` : ''}!`);
-      navigate('/');
-    } catch (err) {
-      toast.error((err as Error).message);
+      const response = await authApi.login({ email, password });
+      setAuth(response.token, response.user);
+      toast.success('Login successful!');
+      navigate('/dashboard');
+    } catch (error) {
+      toast.error('Login failed. Please try again.');
+      console.error('Login error:', error);
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
-      {/* Brand panel */}
-      <div className="relative hidden flex-1 flex-col justify-between bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 p-12 text-white lg:flex">
-        <Logo />
-        <div className="max-w-md">
-          <h1 className="text-4xl font-extrabold leading-tight">
-            Real-time video support, built for your team.
-          </h1>
-          <p className="mt-4 text-brand-100">
-            Launch secure video rooms, chat, share files, and record sessions — all routed
-            through your own Mediasoup SFU. No third-party video APIs.
-          </p>
-          <ul className="mt-8 space-y-3 text-sm text-brand-50">
-            <li>• HD video & audio via WebRTC SFU</li>
-            <li>• Live chat, typing indicators & file sharing</li>
-            <li>• Server-side call recording & analytics</li>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+      <div className="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
+        <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">SupportVision</h1>
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="your@email.com"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
+          >
+            {loading ? 'Logging in...' : 'Log In'}
+          </button>
+        </form>
+        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+          <p className="text-sm text-gray-600 mb-2">Demo Accounts:</p>
+          <ul className="text-xs text-gray-600 space-y-1">
+            <li>👤 Agent: agent@supportvision.dev / Password123</li>
+            <li>👥 Customer: customer@supportvision.dev / Password123</li>
+            <li>⚙️ Admin: admin@supportvision.dev / Password123</li>
           </ul>
-        </div>
-        <p className="text-xs text-brand-200">© {new Date().getFullYear()} SupportVision</p>
-      </div>
-
-      {/* Form panel */}
-      <div className="flex flex-1 items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
-        <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center justify-between lg:hidden">
-            <Logo />
-            <ThemeToggle />
-          </div>
-          <div className="card">
-            <div className="mb-6 hidden justify-end lg:flex">
-              <ThemeToggle />
-            </div>
-            <h2 className="text-2xl font-bold">
-              {mode === 'login' ? 'Sign in to your account' : 'Create your account'}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {mode === 'login'
-                ? 'Enter your credentials to continue.'
-                : 'Register as an agent or customer.'}
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              {mode === 'register' && (
-                <div>
-                  <label className="label" htmlFor="name">
-                    Full name
-                  </label>
-                  <input
-                    id="name"
-                    className="input"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    placeholder="Jane Doe"
-                  />
-                </div>
-              )}
-              <div>
-                <label className="label" htmlFor="email">
-                  Email
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  className="input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="you@company.com"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="password">
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  className="input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                />
-              </div>
-              {mode === 'register' && (
-                <div>
-                  <label className="label">I am a…</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['agent', 'customer'] as UserRole[]).map((r) => (
-                      <button
-                        type="button"
-                        key={r}
-                        onClick={() => setRole(r)}
-                        className={`rounded-lg border px-4 py-2 text-sm font-medium capitalize transition ${
-                          role === r
-                            ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
-                            : 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <button type="submit" className="btn-primary w-full" disabled={loading}>
-                {loading && <Spinner size={16} />}
-                {mode === 'login' ? 'Sign in' : 'Create account'}
-              </button>
-            </form>
-
-            <p className="mt-6 text-center text-sm text-slate-500">
-              {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
-              <button
-                className="font-semibold text-brand-600 hover:underline"
-                onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-              >
-                {mode === 'login' ? 'Register' : 'Sign in'}
-              </button>
-            </p>
-          </div>
-
-          <p className="mt-4 text-center text-xs text-slate-400">
-            Demo accounts (after running <code>npm run seed</code>): agent@supportvision.dev /
-            customer@supportvision.dev / admin@supportvision.dev — password <code>Password123</code>
-          </p>
         </div>
       </div>
     </div>

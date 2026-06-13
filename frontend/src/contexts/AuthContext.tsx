@@ -1,81 +1,72 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
-import { useAuthStore } from '../store/authStore';
-import * as authService from '../services/authService';
-import { User, UserRole } from '../types';
+import React, { createContext, useState, useCallback, ReactNode } from 'react';
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../config';
 
-interface AuthContextValue {
-  user: User | null;
-  isAuthenticated: boolean;
-  loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-    role: UserRole;
-  }) => Promise<User>;
-  logout: () => void;
+export interface User {
+  id: string;
+  email: string;
+  role: 'admin' | 'agent' | 'customer';
+  firstName?: string;
+  lastName?: string;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+interface AuthContextType {
+  user: User | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  setUser: (user: User | null) => void;
+}
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, isAuthenticated, token, setAuth, setUser, logout } = useAuthStore();
-  const [loading, setLoading] = useState(true);
+const defaultContext: AuthContextType = {
+  user: null,
+  token: null,
+  isAuthenticated: false,
+  login: async () => {},
+  logout: () => {},
+  setUser: () => {},
+};
 
-  // Revalidate the stored token on mount so a stale session logs the user out.
-  useEffect(() => {
-    let mounted = true;
-    async function verify() {
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const me = await authService.fetchMe();
-        if (mounted) setUser(me);
-      } catch {
-        if (mounted) logout();
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    void verify();
-    return () => {
-      mounted = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+export const AuthContext = createContext<AuthContextType>(defaultContext);
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(() => {
+    const stored = localStorage.getItem(USER_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : null;
+  });
+
+  const [token, setToken] = useState<string | null>(() => {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  });
+
+  const login = useCallback(async (email: string, password: string) => {
+    // Login logic will be implemented
+    console.log('Login:', email);
   }, []);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await authService.login(email, password);
-      setAuth(res.user, res.token);
-      return res.user;
-    },
-    [setAuth]
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated: !!token && !!user,
+        login,
+        logout,
+        setUser,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
-
-  const register = useCallback(
-    async (payload: { name: string; email: string; password: string; role: UserRole }) => {
-      const res = await authService.register(payload);
-      setAuth(res.user, res.token);
-      return res.user;
-    },
-    [setAuth]
-  );
-
-  const value = useMemo<AuthContextValue>(
-    () => ({ user, isAuthenticated, loading, login, register, logout }),
-    [user, isAuthenticated, loading, login, register, logout]
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
-  return ctx;
 }

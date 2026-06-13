@@ -1,25 +1,22 @@
-import { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { FullPageLoader } from '../components/Spinner';
-import { UserRole } from '../types';
+import React, { useContext } from 'react';
+import { Navigate } from 'react-router-dom';
+import { AuthContext } from '../contexts/AuthContext';
 
 interface ProtectedRouteProps {
-  children: ReactNode;
-  roles?: UserRole[];
+  children: React.ReactNode;
+  requiredRole?: string;
 }
 
-/** Guards a route by authentication and (optionally) role. */
-export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
-  const { isAuthenticated, user, loading } = useAuth();
-  const location = useLocation();
+export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+  const { isAuthenticated, user } = useContext(AuthContext);
 
-  if (loading) return <FullPageLoader />;
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
   }
-  if (roles && !roles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+
+  if (requiredRole && user?.role !== requiredRole) {
+    return <Navigate to="/unauthorized" replace />;
   }
+
   return <>{children}</>;
 }

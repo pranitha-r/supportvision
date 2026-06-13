@@ -1,29 +1,55 @@
-import axios, { AxiosInstance } from 'axios';
-import { config, TOKEN_STORAGE_KEY } from '../config';
+import { config } from '../config';
 
-/** Pre-configured Axios instance with JWT bearer injection + error unwrapping. */
-export const api: AxiosInstance = axios.create({
-  baseURL: `${config.apiUrl}/api`,
-  headers: { 'Content-Type': 'application/json' },
-});
+const API_URL = config.apiUrl;
 
-api.interceptors.request.use((req) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (token && req.headers) {
-    req.headers.Authorization = `Bearer ${token}`;
-  }
-  return req;
-});
+interface LoginPayload {
+  email: string;
+  password: string;
+}
 
-api.interceptors.response.use(
-  (res) => res,
-  (error) => {
-    const message =
-      error?.response?.data?.message ?? error?.message ?? 'An unexpected error occurred';
-    // Auto-logout on auth failure (but not for the login request itself).
-    if (error?.response?.status === 401 && !error.config?.url?.includes('/auth/')) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-    }
-    return Promise.reject(new Error(message));
-  }
-);
+interface LoginResponse {
+  token: string;
+  user: any;
+}
+
+export const authApi = {
+  login: async (payload: LoginPayload): Promise<LoginResponse> => {
+    const response = await fetch(`${API_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error('Login failed');
+    return response.json();
+  },
+
+  register: async (payload: any): Promise<LoginResponse> => {
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error('Registration failed');
+    return response.json();
+  },
+};
+
+export const sessionApi = {
+  createSession: async (token: string): Promise<any> => {
+    const response = await fetch(`${API_URL}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!response.ok) throw new Error('Failed to create session');
+    return response.json();
+  },
+
+  getSession: async (sessionId: string): Promise<any> => {
+    const response = await fetch(`${API_URL}/api/sessions/${sessionId}`);
+    if (!response.ok) throw new Error('Failed to fetch session');
+    return response.json();
+  },
+};

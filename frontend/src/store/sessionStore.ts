@@ -1,13 +1,28 @@
 import { create } from 'zustand';
-import { Session } from '../types';
 
-interface SessionStoreState {
-  activeSession: Session | null;
-  setActiveSession: (session: Session | null) => void;
+interface Session {
+  id: string;
+  inviteToken: string;
+  inviteUrl: string;
+  status: 'active' | 'completed' | 'cancelled';
 }
 
-/** Holds the session currently being viewed/joined for cross-page access. */
-export const useSessionStore = create<SessionStoreState>((set) => ({
-  activeSession: null,
-  setActiveSession: (session) => set({ activeSession: session }),
+interface SessionStore {
+  currentSession: Session | null;
+  sessions: Session[];
+  setCurrentSession: (session: Session | null) => void;
+  addSession: (session: Session) => void;
+  updateSession: (id: string, updates: Partial<Session>) => void;
+}
+
+export const useSessionStore = create<SessionStore>((set) => ({
+  currentSession: null,
+  sessions: [],
+  setCurrentSession: (session: Session | null) => set({ currentSession: session }),
+  addSession: (session: Session) =>
+    set((state) => ({ sessions: [...state.sessions, session] })),
+  updateSession: (id: string, updates: Partial<Session>) =>
+    set((state) => ({
+      sessions: state.sessions.map((s) => (s.id === id ? { ...s, ...updates } : s)),
+    })),
 }));

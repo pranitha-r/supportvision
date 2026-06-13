@@ -1,46 +1,25 @@
 import { create } from 'zustand';
-import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../config';
-import { User } from '../types';
-import { disconnectSocket } from '../services/socket';
 
-interface AuthState {
-  user: User | null;
+interface AuthStore {
   token: string | null;
-  isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
-  setUser: (user: User) => void;
-  logout: () => void;
+  user: any | null;
+  setAuth: (token: string, user: any) => void;
+  clearAuth: () => void;
 }
 
-function loadUser(): User | null {
-  try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
-  } catch {
-    return null;
-  }
-}
-
-const initialToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-const initialUser = loadUser();
-
-export const useAuthStore = create<AuthState>((set) => ({
-  user: initialUser,
-  token: initialToken,
-  isAuthenticated: Boolean(initialToken && initialUser),
-  setAuth: (user, token) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-    set({ user, token, isAuthenticated: true });
+export const useAuthStore = create<AuthStore>((set) => ({
+  token: localStorage.getItem('supportvision_token'),
+  user: localStorage.getItem('supportvision_user')
+    ? JSON.parse(localStorage.getItem('supportvision_user')!)
+    : null,
+  setAuth: (token: string, user: any) => {
+    localStorage.setItem('supportvision_token', token);
+    localStorage.setItem('supportvision_user', JSON.stringify(user));
+    set({ token, user });
   },
-  setUser: (user) => {
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-    set({ user });
-  },
-  logout: () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    disconnectSocket();
-    set({ user: null, token: null, isAuthenticated: false });
+  clearAuth: () => {
+    localStorage.removeItem('supportvision_token');
+    localStorage.removeItem('supportvision_user');
+    set({ token: null, user: null });
   },
 }));
