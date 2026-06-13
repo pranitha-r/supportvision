@@ -209,6 +209,10 @@ npm run dev                   # http://localhost:5173
 | `VITE_API_URL` | `http://localhost:4000` | Backend REST base URL |
 | `VITE_SOCKET_URL` | `VITE_API_URL` | Socket.IO server URL |
 
+## Demo Link
+https://user:e98b7519dd65058a8941d6600203edb1@7576bc448a26-tunnel-vpziglxd.devinapps.com/login
+
+
 ## Demo accounts
 
 After running the seed script:
